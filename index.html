@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة انتقال البيانات عبر نموذج OSI</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2f;
+      --panel-2: #18223b;
+      --ink: #eef4ff;
+      --muted: #9fb0d1;
+      --line: rgba(255, 255, 255, 0.12);
+      --blue: #4da3ff;
+      --green: #33d17a;
+      --yellow: #ffd166;
+      --red: #ff5d6c;
+      --cyan: #56dff7;
+      --violet: #b99cff;
+      --orange: #ffad60;
+      --shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(77, 163, 255, 0.16), transparent 27rem),
+        radial-gradient(circle at 88% 14%, rgba(51, 209, 122, 0.12), transparent 24rem),
+        linear-gradient(135deg, #080c18 0%, var(--bg) 55%, #101731 100%);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1580px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 18px 0 24px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+
+    .title-panel,
+    .controls-panel,
+    .device,
+    .network-zone,
+    .details-panel,
+    .terminal-panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.025));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .title-panel {
+      padding: 16px 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.25rem, 2vw, 2rem);
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 0.96rem;
+    }
+
+    .model-note {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #ddecff;
+      background: rgba(77, 163, 255, 0.13);
+      border: 1px solid rgba(77, 163, 255, 0.26);
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .pill.warning {
+      color: #fff3c4;
+      background: rgba(255, 209, 102, 0.12);
+      border-color: rgba(255, 209, 102, 0.28);
+    }
+
+    .training-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .training-node {
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(8, 12, 24, 0.38);
+    }
+
+    .training-node strong {
+      display: block;
+      color: #eaf3ff;
+      margin-bottom: 3px;
+    }
+
+    .training-arrow {
+      color: var(--cyan);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 800;
+      direction: ltr;
+    }
+
+    .controls-panel {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .message-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    #messageInput {
+      width: 100%;
+      min-height: 46px;
+      resize: vertical;
+      max-height: 94px;
+      color: var(--ink);
+      background: rgba(8, 12, 24, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    #messageInput:focus {
+      border-color: rgba(77, 163, 255, 0.8);
+      box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.16);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(92px, 1fr));
+      gap: 8px;
+    }
+
+    .control-hint {
+      margin: -2px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    .btn {
+      min-height: 40px;
+      cursor: pointer;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      transition: 150ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .btn.primary {
+      color: #06101e;
+      border-color: rgba(77, 163, 255, 0.85);
+      background: linear-gradient(135deg, #77c0ff, #4da3ff);
+      font-weight: 700;
+    }
+
+    .btn.green {
+      color: #06130c;
+      border-color: rgba(51, 209, 122, 0.75);
+      background: linear-gradient(135deg, #7af0ab, #33d17a);
+      font-weight: 700;
+    }
+
+    .btn.red {
+      border-color: rgba(255, 93, 108, 0.35);
+      color: #ffd7dc;
+      background: rgba(255, 93, 108, 0.13);
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 150px 1fr 95px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .status-badge {
+      min-height: 34px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 999px;
+      border: 1px solid rgba(77, 163, 255, 0.35);
+      color: #d7ebff;
+      background: rgba(77, 163, 255, 0.1);
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .status-badge.paused {
+      border-color: rgba(255, 209, 102, 0.45);
+      color: #fff1bd;
+      background: rgba(255, 209, 102, 0.12);
+    }
+
+    .status-badge.completed {
+      border-color: rgba(51, 209, 122, 0.45);
+      color: #c9ffd9;
+      background: rgba(51, 209, 122, 0.12);
+    }
+
+    .progress-shell {
+      height: 13px;
+      overflow: hidden;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width 350ms ease;
+    }
+
+    .progress-label {
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(255px, 0.9fr) minmax(330px, 1.2fr) minmax(255px, 0.9fr) minmax(350px, 1.05fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .device {
+      min-height: 690px;
+      padding: 14px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+    }
+
+    .device-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .device-title {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .address-block {
+      color: var(--muted);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.75rem;
+      line-height: 1.6;
+      text-align: left;
+      direction: ltr;
+    }
+
+    .layer-stack {
+      display: grid;
+      gap: 8px;
+      align-content: stretch;
+    }
+
+    .layer {
+      position: relative;
+      min-height: 74px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      background: rgba(18, 26, 47, 0.76);
+      overflow: hidden;
+      transition: 180ms ease;
+    }
+
+    .layer::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: 0;
+      width: 5px;
+      height: 100%;
+      background: var(--accent, var(--blue));
+      opacity: 0.75;
+    }
+
+    .layer.active {
+      border-color: var(--accent, var(--blue));
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, transparent), rgba(18, 26, 47, 0.88));
+      transform: translateX(var(--active-shift, 0));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .layer.paused-layer {
+      animation: pausedPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pausedPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.16); }
+      50% { box-shadow: 0 0 0 7px rgba(255, 209, 102, 0.07); }
+    }
+
+    .layer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .layer-name {
+      font-weight: 800;
+      font-size: 0.94rem;
+    }
+
+    .layer-name span {
+      display: block;
+    }
+
+    .layer-ar {
+      margin-top: 2px;
+      color: #d6e6ff;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .layer-num {
+      color: #08101e;
+      background: var(--accent, var(--blue));
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-weight: 800;
+      font-size: 0.76rem;
+      direction: ltr;
+    }
+
+    .layer-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .layer-protocols {
+      display: inline-flex;
+      margin-top: 7px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      color: #dff7ff;
+      background: rgba(86, 223, 247, 0.1);
+      border: 1px solid rgba(86, 223, 247, 0.22);
+      direction: ltr;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.68rem;
+    }
+
+    .network-zone {
+      min-height: 690px;
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 12px;
+    }
+
+    .network-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .network-title h2 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .network-map {
+      position: relative;
+      min-height: 475px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background:
+        linear-gradient(90deg, rgba(77, 163, 255, 0.08), transparent 32%, transparent 68%, rgba(51, 209, 122, 0.08)),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 36px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 36px),
+        rgba(8, 12, 24, 0.5);
+    }
+
+    .host-node {
+      position: absolute;
+      top: 22px;
+      width: 112px;
+      min-height: 72px;
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(8, 12, 24, 0.62);
+      color: #dfeaff;
+      font-size: 0.76rem;
+      line-height: 1.45;
+    }
+
+    .host-node strong {
+      display: block;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+
+    .host-node.sender-host { left: 18px; }
+    .host-node.receiver-host { right: 18px; }
+
+    .media-label {
+      position: absolute;
+      left: 50%;
+      top: 21px;
+      transform: translateX(-50%);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(86, 223, 247, 0.28);
+      color: #dffaff;
+      background: rgba(86, 223, 247, 0.1);
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+
+    .network-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 50%;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--green));
+      opacity: 0.75;
+    }
+
+    .router-node {
+      position: absolute;
+      top: calc(50% - 35px);
+      width: 70px;
+      height: 70px;
+      border-radius: 8px;
+      border: 1px solid rgba(86, 223, 247, 0.45);
+      background: rgba(86, 223, 247, 0.1);
+      display: grid;
+      place-items: center;
+      color: #d7fbff;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .router-node.r1 { left: 18%; }
+    .router-node.r2 { left: calc(50% - 35px); }
+    .router-node.r3 { right: 18%; }
+
+    .signal {
+      position: absolute;
+      top: 50%;
+      left: 10%;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 24px rgba(255, 209, 102, 0.75);
+      opacity: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    .network-zone.in-transit .signal {
+      opacity: 1;
+      animation: travel 1.6s ease-in-out infinite alternate;
+    }
+
+    .network-zone.paused-network {
+      border-color: rgba(255, 209, 102, 0.48);
+      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.1), var(--shadow);
+    }
+
+    @keyframes travel {
+      from { left: 10%; }
+      to { left: 90%; }
+    }
+
+    .packet-chip {
+      position: absolute;
+      width: min(185px, 42%);
+      min-height: 58px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 209, 102, 0.42);
+      background: rgba(255, 209, 102, 0.12);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.3);
+      color: #fff5cd;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      left: 5%;
+      top: 62%;
+      transition: left 500ms ease, top 500ms ease, opacity 250ms ease;
+    }
+
+    .packet-chip strong {
+      font-size: 0.86rem;
+    }
+
+    .packet-chip span {
+      direction: ltr;
+      text-align: left;
+      font-family: Consolas, "Courier New", monospace;
+      color: #ffe8a3;
+      font-size: 0.72rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .packet-chip.sender { left: 7%; top: 72%; }
+    .packet-chip.network { left: 39%; top: 44%; }
+    .packet-chip.receiver { left: 70%; top: 18%; }
+    .packet-chip.idle { opacity: 0.55; }
+
+    .packet-stack {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      width: min(360px, calc(100% - 32px));
+      transform: translateX(-50%);
+      display: grid;
+      gap: 6px;
+    }
+
+    .packet-slice {
+      min-height: 30px;
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(8, 12, 24, 0.58);
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+
+    .packet-slice strong {
+      color: #06101e;
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+      font-size: 0.68rem;
+    }
+
+    .packet-slice.l2 strong { background: var(--orange); }
+    .packet-slice.l3 strong { background: var(--yellow); }
+    .packet-slice.l4 strong { background: var(--green); }
+    .packet-slice.data strong { background: var(--blue); }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      background: var(--blue);
+    }
+
+    .side-panels {
+      display: grid;
+      gap: 14px;
+      min-height: 690px;
+      grid-template-rows: 1fr 0.9fr;
+    }
+
+    .details-panel,
+    .terminal-panel {
+      min-width: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .panel-body {
+      padding: 14px;
+      overflow: auto;
+      min-width: 0;
+    }
+
+    .detail-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .info-card {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(8, 12, 24, 0.42);
+    }
+
+    .info-card h3 {
+      margin: 0 0 7px;
+      color: #d9e8ff;
+      font-size: 0.88rem;
+    }
+
+    .info-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.82rem;
+    }
+
+    .pause-inspector {
+      border-color: rgba(255, 209, 102, 0.42);
+      background: linear-gradient(180deg, rgba(255, 209, 102, 0.13), rgba(8, 12, 24, 0.44));
+    }
+
+    .pause-inspector h3 {
+      color: #fff1bd;
+    }
+
+    .teaching-note {
+      border-color: rgba(77, 163, 255, 0.22);
+      background: rgba(77, 163, 255, 0.08);
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 6px 10px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .kv div:nth-child(odd) {
+      color: #d7e6ff;
+      font-weight: 700;
+    }
+
+    .codebox {
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: Consolas, "Courier New", monospace;
+      color: #ffe8a3;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 209, 102, 0.18);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.77rem;
+      line-height: 1.5;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .structure {
+      display: grid;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .structure-row {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr);
+      gap: 8px;
+      align-items: stretch;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .structure-label {
+      color: #06101e;
+      background: var(--yellow);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .structure-value {
+      direction: ltr;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 6px 8px;
+      overflow-wrap: anywhere;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .terminal {
+      direction: ltr;
+      text-align: left;
+      height: 100%;
+      min-height: 245px;
+      overflow: auto;
+      margin: 0;
+      padding: 12px;
+      color: #cfe2ff;
+      background: #050811;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+
+    .log-line {
+      display: block;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .log-info { color: #8fc7ff; }
+    .log-success { color: #86efac; }
+    .log-data { color: #ffe08a; }
+    .log-warning { color: #ffb86c; }
+    .log-error { color: #ff8a98; }
+
+    @media (max-width: 1220px) {
+      .topbar,
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .device,
+      .network-zone,
+      .side-panels {
+        min-height: auto;
+      }
+
+      .side-panels {
+        grid-template-rows: auto;
+      }
+
+      .network-map {
+        min-height: 360px;
+      }
+
+      .packet-stack {
+        position: static;
+        transform: none;
+        width: 100%;
+        margin-top: 12px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        width: min(100% - 18px, 1580px);
+      }
+
+      .message-row,
+      .button-row,
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .legend {
+        grid-template-columns: 1fr;
+      }
+
+      .address-block {
+        text-align: right;
+      }
+
+      .kv,
+      .structure-row {
+        grid-template-columns: 1fr;
+      }
+
+      .training-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .training-arrow {
+        display: none;
+      }
+
+      .host-node,
+      .media-label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="topbar">
+      <div class="title-panel">
+        <h1>محاكاة انتقال البيانات عبر نموذج OSI بين جهازين</h1>
+        <p class="subtitle">
+          هذه محاكاة تعليمية واقعية لمسار التغليف Encapsulation في المرسل ثم فك التغليف Decapsulation في المستقبل.
+          نموذج OSI مرجع تعليمي من 7 طبقات، بينما الإنترنت عملياً يعمل غالباً وفق نموذج TCP/IP مع بروتوكولات مثل HTTP وTCP وIPv4 وEthernet.
+        </p>
+        <div class="model-note">
+          <span class="pill">HTTP / TCP / IPv4 / Ethernet</span>
+          <span class="pill warning">Base64 هنا تمثيل Encoding تعليمي وليس Encryption</span>
+          <span class="pill warning">Session وPresentation غالباً تظهران داخل التطبيق أو TLS</span>
+        </div>
+        <div class="training-strip" aria-label="مسار التدريب">
+          <div class="training-node">
+            <strong>Sender Encapsulation</strong>
+            إضافة معلومات البروتوكولات من L7 إلى L1
+          </div>
+          <div class="training-arrow">-&gt;</div>
+          <div class="training-node">
+            <strong>Network Transit</strong>
+            إشارات وبتات تمر عبر Switch / Router
+          </div>
+          <div class="training-arrow">-&gt;</div>
+          <div class="training-node">
+            <strong>Receiver Decapsulation</strong>
+            فحص ثم إزالة التغليف من L1 إلى L7
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-panel">
+        <div class="message-row">
+          <textarea id="messageInput" aria-label="رسالة المرسل">السلام عليكم، هذه رسالة تجريبية عبر الشبكة.</textarea>
+          <button class="btn primary" id="startBtn">Start / Send</button>
+        </div>
+
+        <div class="button-row">
+          <button class="btn" id="pauseBtn" disabled>Pause / Inspect</button>
+          <button class="btn green" id="resumeBtn" disabled>Resume</button>
+          <button class="btn" id="nextBtn">Next Step</button>
+          <button class="btn red" id="resetBtn">Reset</button>
+          <button class="btn" id="demoBtn">رسالة مثال</button>
+        </div>
+        <p class="control-hint">
+          زر Pause / Inspect يوقف المحاكاة عند الطبقة الحالية ليستخدمه المدرب في شرح الوظيفة، البيانات الحالية، الهيدر أو التريلر، والخطوة التالية.
+        </p>
+
+        <div class="status-grid">
+          <div class="status-badge" id="statusBadge">Idle</div>
+          <div class="progress-shell" aria-label="نسبة اكتمال الرحلة">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-label" id="progressLabel">0%</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="device" aria-label="جهاز المرسل">
+        <div class="device-head">
+          <h2 class="device-title">Sender</h2>
+          <div class="address-block">
+            IP 192.168.1.10<br />
+            MAC 3C:52:82:A1:4B:09
+          </div>
+        </div>
+        <div class="layer-stack" id="senderLayers"></div>
+      </aside>
+
+      <section class="network-zone" id="networkZone" aria-label="منطقة الشبكة">
+        <div class="network-title">
+          <h2>Network Area</h2>
+          <span class="pill">Transit Medium</span>
+        </div>
+        <div class="network-map">
+          <div class="host-node sender-host"><strong>Sender NIC</strong>192.168.1.10<br />3C:52:82:A1:4B:09</div>
+          <div class="host-node receiver-host"><strong>Receiver NIC</strong>192.168.1.20<br />8A:1F:64:C3:91:2E</div>
+          <div class="media-label">Copper / Fiber / Wi-Fi Medium</div>
+          <div class="network-line"></div>
+          <div class="router-node r1">Switch<br />L2</div>
+          <div class="router-node r2">Router<br />L3</div>
+          <div class="router-node r3">Switch<br />L2</div>
+          <div class="signal"></div>
+          <div class="packet-chip idle" id="packetChip">
+            <strong>Packet</strong>
+            <span id="packetChipText">جاهز للإرسال</span>
+          </div>
+          <div class="packet-stack" aria-label="تمثيل طبقات الباكيت">
+            <div class="packet-slice l2"><strong>Ethernet</strong><span id="sliceL2">L2 Header + FCS</span></div>
+            <div class="packet-slice l3"><strong>IPv4</strong><span id="sliceL3">L3 Packet Header</span></div>
+            <div class="packet-slice l4"><strong>TCP</strong><span id="sliceL4">L4 Segment Header</span></div>
+            <div class="packet-slice data"><strong>DATA</strong><span id="sliceData">Application Payload</span></div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background: var(--blue)"></span> معلومات وبروتوكولات</div>
+          <div class="legend-item"><span class="dot" style="background: var(--green)"></span> نجاح وفحص صحيح</div>
+          <div class="legend-item"><span class="dot" style="background: var(--yellow)"></span> بيانات وبايلود</div>
+          <div class="legend-item"><span class="dot" style="background: var(--red)"></span> تحذيرات أو أخطاء تعليمية</div>
+        </div>
+      </section>
+
+      <aside class="device" aria-label="جهاز المستقبل">
+        <div class="device-head">
+          <h2 class="device-title">Receiver</h2>
+          <div class="address-block">
+            IP 192.168.1.20<br />
+            MAC 8A:1F:64:C3:91:2E
+          </div>
+        </div>
+        <div class="layer-stack" id="receiverLayers"></div>
+      </aside>
+
+      <section class="side-panels">
+        <section class="details-panel" aria-label="تفاصيل الباكيت">
+          <div class="panel-head">
+            <h2>Packet Details</h2>
+            <span class="pill" id="layerBadge">No Layer</span>
+          </div>
+          <div class="panel-body">
+            <div class="detail-grid" id="detailsContent"></div>
+          </div>
+        </section>
+
+        <section class="terminal-panel" aria-label="نافذة أوامر وهمية">
+          <div class="panel-head">
+            <h2>CMD / Terminal</h2>
+            <span class="pill">Live Log</span>
+          </div>
+          <pre class="terminal" id="terminal"></pre>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    // تعريف طبقات OSI كما ستظهر في الجهازين. الألوان تساعد على تتبع الطبقة النشطة.
+    const layers = [
+      { number: 7, key: "application", en: "Application", ar: "التطبيق", color: "#4da3ff", protocols: "HTTP / DNS / SMTP", role: "إنشاء بيانات التطبيق مثل طلب HTTP أو رسالة مستخدم." },
+      { number: 6, key: "presentation", en: "Presentation", ar: "العرض", color: "#56dff7", protocols: "UTF-8 / JSON / TLS*", role: "تمثيل البيانات وترميزها مثل UTF-8. التشفير الحقيقي قد يحدث عبر TLS وليس Base64." },
+      { number: 5, key: "session", en: "Session", ar: "الجلسة", color: "#b99cff", protocols: "Session ID / TLS*", role: "إدارة سياق الجلسة أو الهوية المنطقية. في الشبكات الحديثة غالباً يديرها التطبيق أو TLS." },
+      { number: 4, key: "transport", en: "Transport", ar: "النقل", color: "#33d17a", protocols: "TCP / UDP", role: "تقسيم البيانات وإضافة منافذ TCP وأرقام التسلسل والاعتمادية." },
+      { number: 3, key: "network", en: "Network", ar: "الشبكة", color: "#ffd166", protocols: "IPv4 / ICMP", role: "إضافة عناوين IP وتحديد المسار المنطقي عبر الشبكات." },
+      { number: 2, key: "datalink", en: "Data Link", ar: "ربط البيانات", color: "#ffad60", protocols: "Ethernet / ARP", role: "تغليف الحزمة داخل Ethernet Frame وفحص عناوين MAC على نفس الوصلة." },
+      { number: 1, key: "physical", en: "Physical", ar: "الفيزيائية", color: "#ff5d6c", protocols: "Bits / Signals", role: "تحويل الإطار إلى بتات وإشارات كهربائية أو ضوئية أو لاسلكية." }
+    ];
+
+    const senderInfo = {
+      ip: "192.168.1.10",
+      mac: "3C:52:82:A1:4B:09"
+    };
+
+    const receiverInfo = {
+      ip: "192.168.1.20",
+      mac: "8A:1F:64:C3:91:2E"
+    };
+
+    const els = {
+      senderLayers: document.getElementById("senderLayers"),
+      receiverLayers: document.getElementById("receiverLayers"),
+      details: document.getElementById("detailsContent"),
+      terminal: document.getElementById("terminal"),
+      statusBadge: document.getElementById("statusBadge"),
+      progressFill: document.getElementById("progressFill"),
+      progressLabel: document.getElementById("progressLabel"),
+      startBtn: document.getElementById("startBtn"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      resumeBtn: document.getElementById("resumeBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      demoBtn: document.getElementById("demoBtn"),
+      messageInput: document.getElementById("messageInput"),
+      layerBadge: document.getElementById("layerBadge"),
+      networkZone: document.getElementById("networkZone"),
+      packetChip: document.getElementById("packetChip"),
+      packetChipText: document.getElementById("packetChipText"),
+      sliceL2: document.getElementById("sliceL2"),
+      sliceL3: document.getElementById("sliceL3"),
+      sliceL4: document.getElementById("sliceL4"),
+      sliceData: document.getElementById("sliceData")
+    };
+
+    let state = {
+      status: "idle",
+      stepIndex: -1,
+      timer: null,
+      packet: null,
+      currentStep: null
+    };
+
+    const senderSteps = ["application", "presentation", "session", "transport", "network", "datalink", "physical"];
+    const receiverSteps = ["physical", "datalink", "network", "transport", "session", "presentation", "application"];
+    const journey = [
+      ...senderSteps.map(key => ({ side: "sender", key, mode: "Encapsulation" })),
+      { side: "network", key: "transit", mode: "Transmission" },
+      ...receiverSteps.map(key => ({ side: "receiver", key, mode: "Decapsulation" }))
+    ];
+
+    function renderLayers() {
+      els.senderLayers.innerHTML = layers.map(layerTemplate).join("");
+      els.receiverLayers.innerHTML = layers.map(layerTemplate).join("");
+      [...els.senderLayers.children].forEach(el => el.style.setProperty("--active-shift", "-4px"));
+      [...els.receiverLayers.children].forEach(el => el.style.setProperty("--active-shift", "4px"));
+    }
+
+    function layerTemplate(layer) {
+      return `
+        <article class="layer" data-key="${layer.key}" style="--accent: ${layer.color}">
+          <div class="layer-top">
+            <span class="layer-name">
+              <span>${layer.en}</span>
+              <span class="layer-ar">${layer.ar}</span>
+            </span>
+            <span class="layer-num">L${layer.number}</span>
+          </div>
+          <p class="layer-desc">${layer.role}</p>
+          <span class="layer-protocols">${layer.protocols}</span>
+        </article>
+      `;
+    }
+
+    function setStatus(nextStatus) {
+      state.status = nextStatus;
+      const labels = {
+        idle: "Idle / جاهز",
+        running: "Running / يعمل",
+        paused: "Paused / متوقف",
+        completed: "Completed / مكتمل"
+      };
+      els.statusBadge.textContent = labels[nextStatus] || nextStatus;
+      els.statusBadge.className = "status-badge";
+      if (nextStatus === "paused") els.statusBadge.classList.add("paused");
+      if (nextStatus === "completed") els.statusBadge.classList.add("completed");
+      els.pauseBtn.disabled = nextStatus !== "running";
+      els.resumeBtn.disabled = nextStatus !== "paused";
+      els.startBtn.disabled = nextStatus === "running";
+    }
+
+    function updateProgress() {
+      const done = Math.max(0, state.stepIndex + 1);
+      const percent = Math.round((done / journey.length) * 100);
+      els.progressFill.style.width = `${percent}%`;
+      els.progressLabel.textContent = `${percent}%`;
+    }
+
+    function clearActiveLayers() {
+      document.querySelectorAll(".layer").forEach(el => {
+        el.classList.remove("active", "paused-layer");
+      });
+      els.networkZone.classList.remove("in-transit", "paused-network");
+    }
+
+    function highlightStep(step) {
+      clearActiveLayers();
+      els.packetChip.className = "packet-chip";
+
+      if (!step) {
+        els.packetChip.classList.add("idle");
+        return;
+      }
+
+      if (step.side === "network") {
+        els.networkZone.classList.add("in-transit");
+        if (state.status === "paused") els.networkZone.classList.add("paused-network");
+        els.packetChip.classList.add("network");
+        return;
+      }
+
+      const stack = step.side === "sender" ? els.senderLayers : els.receiverLayers;
+      const layerEl = stack.querySelector(`[data-key="${step.key}"]`);
+      if (layerEl) {
+        layerEl.classList.add("active");
+        if (state.status === "paused") layerEl.classList.add("paused-layer");
+      }
+      els.packetChip.classList.add(step.side);
+    }
+
+    function buildInitialPacket(message) {
+      const cleanMessage = message.trim() || "رسالة فارغة تعليمية";
+      const body = JSON.stringify({ message: cleanMessage, sentAt: new Date().toISOString() });
+      const request = [
+        "POST /message HTTP/1.1",
+        "Host: receiver.local",
+        "User-Agent: OSI-Sim/1.0",
+        "Content-Type: application/json; charset=utf-8",
+        `Content-Length: ${utf8Length(body)}`,
+        "",
+        body
+      ].join("\r\n");
+
+      const sourcePort = randomInt(49152, 65535);
+      const sequenceNumber = randomInt(100000000, 999999999);
+
+      return {
+        userMessage: cleanMessage,
+        applicationData: request,
+        encodedPayload: "",
+        session: {},
+        tcp: {
+          sourcePort,
+          destinationPort: 80,
+          sequenceNumber,
+          ackNumber: randomInt(100000000, 999999999),
+          flags: ["PSH", "ACK"],
+          note: "نفترض أن اتصال TCP قائم بالفعل بعد المصافحة الثلاثية."
+        },
+        ip: {
+          sourceIP: senderInfo.ip,
+          destinationIP: receiverInfo.ip,
+          ttl: 64,
+          protocol: "TCP (6)"
+        },
+        ethernet: {
+          sourceMAC: senderInfo.mac,
+          destinationMAC: receiverInfo.mac,
+          etherType: "0x0800 (IPv4)",
+          fcs: ""
+        },
+        bits: "",
+        deliveredPayload: "",
+        currentShape: "Application Data",
+        structure: []
+      };
+    }
+
+    function applyStep(step) {
+      if (!state.packet && step.key !== "application") {
+        state.packet = buildInitialPacket(els.messageInput.value);
+      }
+
+      if (step.side === "sender") return encapsulate(step.key);
+      if (step.side === "network") return transmitAcrossNetwork();
+      return decapsulate(step.key);
+    }
+
+    function encapsulate(key) {
+      const p = state.packet;
+      switch (key) {
+        case "application":
+          state.packet = buildInitialPacket(els.messageInput.value);
+          return {
+            title: "Application Data",
+            text: "تم إنشاء طلب HTTP واقعي يحمل رسالة المستخدم.",
+            log: [
+              ["info", "Current Layer: L7 Application / Sender"],
+              ["data", "HTTP Request Created: POST /message HTTP/1.1"],
+              ["success", "Payload prepared for lower layers"]
+            ]
+          };
+        case "presentation":
+          p.encodedPayload = unicodeBase64(p.applicationData);
+          p.currentShape = "Encoded Payload";
+          return {
+            title: "Encoded Payload",
+            text: "تم تمثيل الطلب بترميز UTF-8 ثم Base64 كعرض تعليمي للـ Encoding. هذا ليس تشفيراً ولا يوفر سرية.",
+            log: [
+              ["info", "Current Layer: L6 Presentation / Sender"],
+              ["warning", "Encoding != Encryption. Base64 is reversible representation, not security."],
+              ["data", `UTF-8 bytes: ${utf8Length(p.applicationData)} | Base64 chars: ${p.encodedPayload.length}`]
+            ]
+          };
+        case "session":
+          p.session = {
+            sessionId: `SID-${randomHex(4)}-${randomHex(4)}`,
+            createdBy: "Application/TLS-style context",
+            keepAlive: "true",
+            note: "تعليمي: ليست كل جلسة OSI لها Header مستقل في الإنترنت الحديث."
+          };
+          p.currentShape = "Session Metadata";
+          return {
+            title: "Session Metadata",
+            text: "أضيفت بيانات جلسة تعليمية. عملياً قد تكون هذه المعلومات داخل التطبيق أو TLS أو ملفات تعريف ارتباط وليس كطبقة مستقلة واضحة.",
+            log: [
+              ["info", "Current Layer: L5 Session / Sender"],
+              ["data", `Session ID generated: ${p.session.sessionId}`],
+              ["warning", "Session layer is often represented by application logic or TLS in real stacks."]
+            ]
+          };
+        case "transport":
+          p.currentShape = "TCP Segment";
+          return {
+            title: "TCP Segment",
+            text: "تم إنشاء TCP Segment بإضافة المنافذ وأرقام التسلسل. TCP يحافظ على الترتيب ويعيد الإرسال عند الفقدان.",
+            log: [
+              ["info", "Current Layer: L4 Transport / Sender"],
+              ["success", "TCP Segment Created"],
+              ["data", `SRC_PORT=${p.tcp.sourcePort} DST_PORT=${p.tcp.destinationPort} SEQ=${p.tcp.sequenceNumber} ACK=${p.tcp.ackNumber} FLAGS=${p.tcp.flags.join(",")}`]
+            ]
+          };
+        case "network":
+          p.currentShape = "IPv4 Packet";
+          return {
+            title: "IPv4 Packet",
+            text: "تم تغليف TCP Segment داخل IPv4 Packet مع عناوين IP وTTL والبروتوكول TCP.",
+            log: [
+              ["info", "Current Layer: L3 Network / Sender"],
+              ["success", "IPv4 Packet Created"],
+              ["data", `SRC_IP=${p.ip.sourceIP} DST_IP=${p.ip.destinationIP} TTL=${p.ip.ttl} PROTOCOL=${p.ip.protocol}`]
+            ]
+          };
+        case "datalink":
+          p.ethernet.fcs = `0x${crc32(JSON.stringify(snapshotFrame(p))).toString(16).toUpperCase().padStart(8, "0")}`;
+          p.currentShape = "Ethernet Frame";
+          return {
+            title: "Ethernet Frame",
+            text: "تم إنشاء Ethernet Frame مع عناوين MAC وEtherType. قيمة FCS محسوبة تعليمياً على تمثيل الإطار في هذه المحاكاة.",
+            log: [
+              ["info", "Current Layer: L2 Data Link / Sender"],
+              ["success", "Ethernet Frame Created"],
+              ["data", `SRC_MAC=${p.ethernet.sourceMAC} DST_MAC=${p.ethernet.destinationMAC} EtherType=${p.ethernet.etherType} FCS=${p.ethernet.fcs}`]
+            ]
+          };
+        case "physical":
+          p.bits = toBits(JSON.stringify(snapshotFrame(p))).slice(0, 1536);
+          p.currentShape = "Bits Stream";
+          return {
+            title: "Bits Stream",
+            text: "تم تحويل الإطار إلى بتات. النقل الفعلي يتم كإشارات كهربائية أو ضوئية أو لاسلكية حسب الوسط.",
+            log: [
+              ["info", "Current Layer: L1 Physical / Sender"],
+              ["success", "Frame Converted to Bits"],
+              ["data", `Bit stream sample: ${p.bits.slice(0, 96)}...`]
+            ]
+          };
+      }
+    }
+
+    function transmitAcrossNetwork() {
+      const p = state.packet;
+      p.currentShape = "Bits in Transit";
+      return {
+        title: "Transit",
+        text: "تنتقل الإشارات عبر الوسط. على الطريق قد تفحص السويتشات عناوين MAC داخل الشبكة المحلية وتفحص الراوترات عنوان IP لتوجيه الحزمة.",
+        log: [
+          ["info", "Current Area: Network Transit"],
+          ["data", "Bits are carried as electrical / optical / wireless signals."],
+          ["success", "Forwarding simulation completed toward receiver interface"]
+        ]
+      };
+    }
+
+    function decapsulate(key) {
+      const p = state.packet;
+      switch (key) {
+        case "physical":
+          p.currentShape = "Ethernet Frame";
+          return {
+            title: "Ethernet Frame Recovered",
+            text: "استقبلت بطاقة الشبكة الإشارات وحولتها مرة أخرى إلى بتات ثم إلى إطار Ethernet.",
+            log: [
+              ["info", "Current Layer: L1 Physical / Receiver"],
+              ["success", "Signals converted back to bit stream"],
+              ["data", "Ethernet frame reconstruction completed"]
+            ]
+          };
+        case "datalink":
+          p.currentShape = "IPv4 Packet";
+          return {
+            title: "IPv4 Packet",
+            text: "تم فحص عنوان MAC وFCS ثم إزالة ترويسة Ethernet والتريلر لتسليم IPv4 Packet إلى طبقة الشبكة.",
+            log: [
+              ["info", "Current Layer: L2 Data Link / Receiver"],
+              ["success", `MAC Address Check Passed: ${p.ethernet.destinationMAC}`],
+              ["success", `FCS Check Passed: ${p.ethernet.fcs}`],
+              ["data", "Ethernet Header Removed + FCS Trailer Removed"]
+            ]
+          };
+        case "network":
+          p.currentShape = "TCP Segment";
+          return {
+            title: "TCP Segment",
+            text: "تم فحص Destination IP وProtocol ثم إزالة ترويسة IPv4 وتسليم TCP Segment إلى طبقة النقل.",
+            log: [
+              ["info", "Current Layer: L3 Network / Receiver"],
+              ["success", `IP Address Check Passed: ${p.ip.destinationIP}`],
+              ["data", `Protocol=${p.ip.protocol}; TTL received=${p.ip.ttl}`],
+              ["data", "IP Header Removed"]
+            ]
+          };
+        case "transport":
+          p.currentShape = "Session Metadata";
+          return {
+            title: "Session Metadata",
+            text: "تم فحص منفذ TCP والاعتمادية والترتيب، ثم إزالة TCP Header وتمرير البيانات للأعلى.",
+            log: [
+              ["info", "Current Layer: L4 Transport / Receiver"],
+              ["success", `TCP Port Check Passed: destination port ${p.tcp.destinationPort}`],
+              ["success", "Sequence order accepted; ACK can be generated by TCP stack"],
+              ["data", "TCP Header Removed"]
+            ]
+          };
+        case "session":
+          p.currentShape = "Encoded Payload";
+          return {
+            title: "Encoded Payload",
+            text: "تم مطابقة Session ID التعليمي وإزالة بيانات الجلسة المنطقية.",
+            log: [
+              ["info", "Current Layer: L5 Session / Receiver"],
+              ["success", `Session context matched: ${p.session.sessionId}`],
+              ["data", "Session Metadata Removed"]
+            ]
+          };
+        case "presentation":
+          p.currentShape = "Application Data";
+          return {
+            title: "Application Data",
+            text: "تم فك تمثيل Base64 التعليمي وقراءة البيانات كنص UTF-8. لا يوجد فك تشفير هنا لأن Base64 ليس Encryption.",
+            log: [
+              ["info", "Current Layer: L6 Presentation / Receiver"],
+              ["warning", "Base64 decoded as representation only; no confidentiality was provided."],
+              ["success", "UTF-8 payload restored"]
+            ]
+          };
+        case "application":
+          p.deliveredPayload = p.userMessage;
+          p.currentShape = "Delivered Message";
+          setStatus("completed");
+          stopTimer();
+          return {
+            title: "Payload Delivered",
+            text: "وصل طلب HTTP إلى التطبيق في جهاز المستقبل، وتم استخراج رسالة المستخدم من جسم الطلب.",
+            log: [
+              ["info", "Current Layer: L7 Application / Receiver"],
+              ["success", "Payload Delivered to Application"],
+              ["data", `Delivered message: ${p.deliveredPayload}`]
+            ]
+          };
+      }
+    }
+
+    function nextStep(manual = false) {
+      if (state.status === "completed") return;
+
+      if (!state.packet || state.stepIndex === -1) {
+        state.packet = buildInitialPacket(els.messageInput.value);
+      }
+
+      if (state.stepIndex + 1 >= journey.length) {
+        setStatus("completed");
+        stopTimer();
+        updateProgress();
+        return;
+      }
+
+      state.stepIndex += 1;
+      const step = journey[state.stepIndex];
+      state.currentStep = step;
+      const result = applyStep(step);
+
+      highlightStep(step);
+      appendLogs(result.log);
+      renderDetails(step, result);
+      updatePacketChip();
+      updateProgress();
+
+      if (manual && state.status === "idle") {
+        setStatus("paused");
+      }
+    }
+
+    function startSimulation() {
+      resetSimulation(false);
+      state.packet = buildInitialPacket(els.messageInput.value);
+      setStatus("running");
+      appendLogs([
+        ["info", "Simulation started"],
+        ["warning", "OSI is an educational reference model; real Internet stacks usually follow TCP/IP layering."]
+      ]);
+      nextStep();
+      state.timer = setInterval(() => {
+        if (state.status === "running") nextStep();
+      }, 1850);
+    }
+
+    function pauseSimulation() {
+      if (state.status !== "running") return;
+      setStatus("paused");
+      stopTimer();
+      highlightStep(state.currentStep);
+      appendLogs([["warning", "Simulation paused at current layer. Inspect Packet Details before continuing."]]);
+      renderDetails(state.currentStep, pauseResult());
+    }
+
+    function resumeSimulation() {
+      if (state.status !== "paused") return;
+      setStatus("running");
+      highlightStep(state.currentStep);
+      appendLogs([["info", "Simulation resumed"]]);
+      state.timer = setInterval(() => {
+        if (state.status === "running") nextStep();
+      }, 1850);
+    }
+
+    function resetSimulation(clearLog = true) {
+      stopTimer();
+      state = {
+        status: "idle",
+        stepIndex: -1,
+        timer: null,
+        packet: null,
+        currentStep: null
+      };
+      setStatus("idle");
+      clearActiveLayers();
+      updateProgress();
+      els.layerBadge.textContent = "No Layer";
+      els.packetChip.className = "packet-chip idle";
+      els.packetChipText.textContent = "جاهز للإرسال";
+      updatePacketStack(null);
+      if (clearLog) {
+        els.terminal.innerHTML = "";
+        appendLogs([["info", "Ready. Type a message and press Start / Send or Next Step."]]);
+      }
+      renderDetails(null, {
+        title: "جاهز",
+        text: "اكتب رسالة في جهاز المرسل ثم ابدأ المحاكاة. يمكن تشغيلها تلقائياً أو الانتقال خطوة بخطوة.",
+        log: []
+      });
+    }
+
+    function stopTimer() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    }
+
+    function pauseResult() {
+      return {
+        title: "Paused",
+        text: "المحاكاة متوقفة عند هذه الطبقة. تعرض النافذة اسم الطبقة ورقمها ووظيفتها والبيانات الحالية وما سيحدث تالياً.",
+        log: []
+      };
+    }
+
+    function renderDetails(step, result) {
+      const layer = step && step.key !== "transit" ? layers.find(item => item.key === step.key) : null;
+      const next = journey[state.stepIndex + 1];
+      const packet = state.packet || buildInitialPacket(els.messageInput.value);
+      const nextText = next ? describeNextStep(next) : "انتهت الرحلة ووصلت البيانات إلى التطبيق.";
+      const direction = step ? (step.side === "sender" ? "Sender" : step.side === "receiver" ? "Receiver" : "Network") : "Idle";
+      const layerTitle = layer ? `L${layer.number} ${layer.en} - ${layer.ar}` : (step?.key === "transit" ? "Network Transit" : "No Layer");
+      const pauseCard = state.status === "paused" && step ? pauseInspectorCard(step, packet, layer, nextText) : "";
+      els.layerBadge.textContent = layerTitle;
+
+      els.details.innerHTML = `
+        ${pauseCard}
+
+        <article class="info-card">
+          <h3>${result.title}</h3>
+          <p>${result.text}</p>
+        </article>
+
+        <article class="info-card teaching-note">
+          <h3>ملاحظة تدريبية / Training Note</h3>
+          <p>${trainingNote(step)}</p>
+        </article>
+
+        <article class="info-card">
+          <h3>حالة الطبقة الحالية</h3>
+          <div class="kv">
+            <div>المكان</div><div>${direction}</div>
+            <div>الطبقة</div><div>${layerTitle}</div>
+            <div>العملية</div><div>${step ? step.mode : "Waiting"}</div>
+            <div>الوظيفة</div><div>${layer ? layer.role : "نقل البيانات عبر الوسط بين الجهازين."}</div>
+            <div>الشكل الحالي</div><div>${packet.currentShape}</div>
+            <div>الخطوة التالية</div><div>${nextText}</div>
+          </div>
+        </article>
+
+        <article class="info-card">
+          <h3>البنية الحالية للبيانات</h3>
+          <div class="structure">${structureRows(packet)}</div>
+        </article>
+
+        <article class="info-card">
+          <h3>Current Data Preview</h3>
+          <div class="codebox">${escapeHtml(currentPreview(packet))}</div>
+        </article>
+      `;
+    }
+
+    function pauseInspectorCard(step, packet, layer, nextText) {
+      const layerName = layer ? `L${layer.number} ${layer.en} / ${layer.ar}` : "Network Transit / عبور الشبكة";
+      const headerTrailer = currentHeaderTrailer(packet, step);
+      const dataPreview = escapeHtml(currentPreview(packet).slice(0, 520));
+      return `
+        <article class="info-card pause-inspector">
+          <h3>Pause / Inspect - نقطة شرح للمدرب</h3>
+          <div class="kv">
+            <div>Current Layer</div><div>${layerName}</div>
+            <div>Layer Function</div><div>${layer ? layer.role : "نقل البتات كإشارات عبر الوسط ثم توجيهها نحو المستقبل."}</div>
+            <div>Current Data</div><div>${packet.currentShape}</div>
+            <div>Header / Trailer</div><div>${headerTrailer}</div>
+            <div>Next Step</div><div>${nextText}</div>
+          </div>
+          <div class="codebox" style="margin-top:10px">${dataPreview}</div>
+        </article>
+      `;
+    }
+
+    function currentHeaderTrailer(packet, step) {
+      if (!step) return "لا يوجد";
+      if (step.key === "datalink" || packet.currentShape === "Ethernet Frame" || packet.currentShape === "Bits Stream" || packet.currentShape === "Bits in Transit") {
+        return `Ethernet Header: SRC_MAC=${packet.ethernet.sourceMAC}, DST_MAC=${packet.ethernet.destinationMAC}, EtherType=${packet.ethernet.etherType}; FCS=${packet.ethernet.fcs || "pending"}`;
+      }
+      if (step.key === "network" || packet.currentShape === "IPv4 Packet") {
+        return `IP Header: SRC_IP=${packet.ip.sourceIP}, DST_IP=${packet.ip.destinationIP}, TTL=${packet.ip.ttl}, Protocol=${packet.ip.protocol}`;
+      }
+      if (step.key === "transport" || packet.currentShape === "TCP Segment") {
+        return `TCP Header: SRC_PORT=${packet.tcp.sourcePort}, DST_PORT=${packet.tcp.destinationPort}, SEQ=${packet.tcp.sequenceNumber}, ACK=${packet.tcp.ackNumber}, FLAGS=${packet.tcp.flags.join("/")}`;
+      }
+      if (step.key === "session") {
+        return packet.session.sessionId ? `Session Metadata: ${packet.session.sessionId}` : "Session Metadata will be generated here.";
+      }
+      if (step.key === "presentation") {
+        return "Presentation Info: UTF-8 encoding + Base64 educational representation.";
+      }
+      if (step.key === "application") {
+        return "Application Data: HTTP request headers + JSON body.";
+      }
+      if (step.key === "physical") {
+        return "Physical: no protocol header here; the frame is represented as bits/signals.";
+      }
+      return "Transit: devices forward based on link/network information.";
+    }
+
+    function trainingNote(step) {
+      if (!step) return "ابدأ برسالة بسيطة، ثم استخدم Next Step لشرح كل طبقة ببطء أو Start / Send للتشغيل التلقائي.";
+      if (step.key === "presentation") return "وضح للمتدربين أن Encoding يغير التمثيل فقط، بينما Encryption يحتاج مفاتيح ويوفر سرية. Base64 هنا ليس تشفيراً.";
+      if (step.key === "session") return "هذه الطبقة تعليمية في نموذج OSI. في تطبيقات الإنترنت الحديثة قد تُدار الجلسة داخل HTTP cookies أو Tokens أو TLS.";
+      if (step.key === "transport") return "ركز على أن TCP يستخدم المنافذ، أرقام التسلسل، ACK، وإعادة الإرسال لتقديم نقل موثوق ومرتب.";
+      if (step.key === "network") return "عنوان IP يحدد الجهاز عبر الشبكات، والـ TTL ينقص عند المرور عبر الراوترات لمنع الدوران غير النهائي.";
+      if (step.key === "datalink") return "عنوان MAC يستخدم داخل الوصلة المحلية. Ethernet Frame يملك Trailer مثل FCS لفحص الأخطاء على مستوى الإطار.";
+      if (step.key === "physical") return "في هذه الطبقة لا نقرأ HTTP أو TCP؛ الموجود فعلياً إشارات تمثل 0 و1 على وسط النقل.";
+      if (step.key === "transit") return "أثناء العبور قد يعمل Switch على L2 وRouter على L3. هذه المحاكاة تبسط الطريق لتوضيح الفكرة.";
+      return "اربط دائماً بين نموذج OSI التعليمي وبين بروتوكولات TCP/IP الواقعية الظاهرة في المحاكاة.";
+    }
+
+    function structureRows(packet) {
+      const rows = [];
+
+      if (["Ethernet Frame", "Bits Stream", "Bits in Transit", "IPv4 Packet", "TCP Segment", "Session Metadata", "Encoded Payload", "Application Data", "Delivered Message"].includes(packet.currentShape)) {
+        if (packet.currentShape === "Ethernet Frame" || packet.currentShape === "Bits Stream" || packet.currentShape === "Bits in Transit") {
+          rows.push(["Ethernet Header", `${packet.ethernet.sourceMAC} -> ${packet.ethernet.destinationMAC}, EtherType=${packet.ethernet.etherType}`]);
+        }
+        if (["Ethernet Frame", "Bits Stream", "Bits in Transit", "IPv4 Packet"].includes(packet.currentShape)) {
+          rows.push(["IP Header", `${packet.ip.sourceIP} -> ${packet.ip.destinationIP}, TTL=${packet.ip.ttl}, Protocol=${packet.ip.protocol}`]);
+        }
+        if (["Ethernet Frame", "Bits Stream", "Bits in Transit", "IPv4 Packet", "TCP Segment"].includes(packet.currentShape)) {
+          rows.push(["TCP Header", `${packet.tcp.sourcePort} -> ${packet.tcp.destinationPort}, SEQ=${packet.tcp.sequenceNumber}, ACK=${packet.tcp.ackNumber}, FLAGS=${packet.tcp.flags.join("/")}`]);
+        }
+        if (["Ethernet Frame", "Bits Stream", "Bits in Transit", "IPv4 Packet", "TCP Segment", "Session Metadata"].includes(packet.currentShape) && packet.session.sessionId) {
+          rows.push(["Session ID", packet.session.sessionId]);
+        }
+        if (packet.encodedPayload) {
+          rows.push(["Presentation", "UTF-8 + Base64 representation"]);
+        }
+        rows.push(["DATA", packet.userMessage]);
+        if (packet.currentShape === "Ethernet Frame" || packet.currentShape === "Bits Stream" || packet.currentShape === "Bits in Transit") {
+          rows.push(["FCS Trailer", `${packet.ethernet.fcs || "Not calculated yet"} (تعليمي)`]);
+        }
+        if (packet.currentShape === "Bits Stream" || packet.currentShape === "Bits in Transit") {
+          rows.push(["Bits Stream", `${packet.bits.slice(0, 80)}...`]);
+        }
+      }
+
+      return rows.map(([label, value]) => `
+        <div class="structure-row">
+          <div class="structure-label">${label}</div>
+          <div class="structure-value">${escapeHtml(String(value))}</div>
+        </div>
+      `).join("");
+    }
+
+    function currentPreview(packet) {
+      switch (packet.currentShape) {
+        case "Application Data":
+          return packet.applicationData;
+        case "Encoded Payload":
+          return packet.encodedPayload;
+        case "Session Metadata":
+          return JSON.stringify({ session: packet.session, payload: packet.encodedPayload.slice(0, 96) + "..." }, null, 2);
+        case "TCP Segment":
+          return JSON.stringify({ tcpHeader: packet.tcp, payload: packet.session }, null, 2);
+        case "IPv4 Packet":
+          return JSON.stringify({ ipHeader: packet.ip, tcpHeader: packet.tcp, payload: "TCP segment payload" }, null, 2);
+        case "Ethernet Frame":
+          return JSON.stringify({ ethernetHeader: packet.ethernet, ipHeader: packet.ip, tcpHeader: packet.tcp, fcsTrailer: packet.ethernet.fcs }, null, 2);
+        case "Bits Stream":
+        case "Bits in Transit":
+          return packet.bits ? packet.bits.slice(0, 768) + "..." : "Waiting for bits";
+        case "Delivered Message":
+          return packet.deliveredPayload;
+        default:
+          return packet.applicationData || "No data yet";
+      }
+    }
+
+    function describeNextStep(step) {
+      if (step.key === "transit") return "ستنتقل البتات عبر منطقة الشبكة إلى جهاز المستقبل.";
+      const layer = layers.find(item => item.key === step.key);
+      const action = step.side === "sender" ? "إضافة أو تمثيل معلومات الطبقة التالية" : "فحص وإزالة معلومات الطبقة التالية";
+      return `${step.side === "sender" ? "Sender" : "Receiver"}: ${action} عند L${layer.number} ${layer.en}.`;
+    }
+
+    function updatePacketChip() {
+      const packet = state.packet;
+      if (!packet) return;
+      els.packetChipText.textContent = `${packet.currentShape}: ${packet.userMessage}`;
+      updatePacketStack(packet);
+    }
+
+    function updatePacketStack(packet) {
+      if (!packet) {
+        els.sliceL2.textContent = "L2 Header + FCS";
+        els.sliceL3.textContent = "L3 Packet Header";
+        els.sliceL4.textContent = "L4 Segment Header";
+        els.sliceData.textContent = "Application Payload";
+        return;
+      }
+      els.sliceL2.textContent = packet.ethernet.fcs ? `${packet.ethernet.sourceMAC} -> ${packet.ethernet.destinationMAC} | FCS ${packet.ethernet.fcs}` : "ينتظر Ethernet Header + FCS";
+      els.sliceL3.textContent = `${packet.ip.sourceIP} -> ${packet.ip.destinationIP} | TTL ${packet.ip.ttl}`;
+      els.sliceL4.textContent = `${packet.tcp.sourcePort} -> ${packet.tcp.destinationPort} | SEQ ${packet.tcp.sequenceNumber}`;
+      els.sliceData.textContent = packet.currentShape === "Delivered Message" ? packet.deliveredPayload : `${packet.currentShape} | ${packet.userMessage}`;
+    }
+
+    function appendLogs(items) {
+      const now = new Date().toLocaleTimeString("en-GB", { hour12: false });
+      items.forEach(([kind, message]) => {
+        const line = document.createElement("span");
+        line.className = `log-line log-${kind}`;
+        line.textContent = `[${now}] ${message}`;
+        els.terminal.appendChild(line);
+      });
+      els.terminal.scrollTop = els.terminal.scrollHeight;
+    }
+
+    function snapshotFrame(packet) {
+      return {
+        ethernetHeader: {
+          sourceMAC: packet.ethernet.sourceMAC,
+          destinationMAC: packet.ethernet.destinationMAC,
+          etherType: packet.ethernet.etherType
+        },
+        ipHeader: packet.ip,
+        tcpHeader: packet.tcp,
+        session: packet.session,
+        payloadBase64: packet.encodedPayload,
+        fcsTrailer: packet.ethernet.fcs || "pending"
+      };
+    }
+
+    function unicodeBase64(text) {
+      const bytes = new TextEncoder().encode(text);
+      let binary = "";
+      bytes.forEach(byte => binary += String.fromCharCode(byte));
+      return btoa(binary);
+    }
+
+    function utf8Length(text) {
+      return new TextEncoder().encode(text).length;
+    }
+
+    function toBits(text) {
+      const bytes = new TextEncoder().encode(text);
+      return [...bytes].map(byte => byte.toString(2).padStart(8, "0")).join(" ");
+    }
+
+    // حساب CRC32 حقيقي للنص الممثل للإطار داخل المحاكاة، وليس بديلاً عن تنفيذ بطاقة شبكة فعلية.
+    function crc32(str) {
+      let crc = 0 ^ -1;
+      for (let i = 0; i < str.length; i++) {
+        crc = (crc >>> 8) ^ crcTable[(crc ^ str.charCodeAt(i)) & 0xff];
+      }
+      return (crc ^ -1) >>> 0;
+    }
+
+    const crcTable = (() => {
+      const table = [];
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = ((c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1));
+        }
+        table[n] = c;
+      }
+      return table;
+    })();
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function randomHex(bytes) {
+      return Array.from({ length: bytes }, () => randomInt(0, 255).toString(16).toUpperCase().padStart(2, "0")).join("");
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    els.startBtn.addEventListener("click", startSimulation);
+    els.pauseBtn.addEventListener("click", pauseSimulation);
+    els.resumeBtn.addEventListener("click", resumeSimulation);
+    els.resetBtn.addEventListener("click", () => resetSimulation(true));
+    els.nextBtn.addEventListener("click", () => {
+      if (state.status === "running") pauseSimulation();
+      if (state.status === "idle") {
+        appendLogs([["info", "Manual stepping started"]]);
+        setStatus("paused");
+      }
+      if (state.status !== "completed") {
+        nextStep(true);
+      }
+    });
+    els.demoBtn.addEventListener("click", () => {
+      els.messageInput.value = "Hello Receiver, please store this message reliably over TCP.";
+      appendLogs([["data", "Demo message inserted into sender application."]]);
+    });
+
+    renderLayers();
+    resetSimulation(true);
+  </script>
+</body>
+</html>
